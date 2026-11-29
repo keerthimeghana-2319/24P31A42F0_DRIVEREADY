@@ -1,0 +1,9 @@
+# AI Security Log Analyzer Agent - Day 1 Requirements
+#
+# Day 1 uses Python 3 standard library modules only (csv, datetime, ipaddress,
+# pathlib, argparse, dataclasses, collections, json, unittest) so it runs
+# cleanly on Windows CMD and VS Code without external package dependencies.
+#
+# Optional future dependencies (reserved for Day-2 / Day-3 LLM integration):
+# openai>=1.0.0
+# python-dotenv>=1.0.0
