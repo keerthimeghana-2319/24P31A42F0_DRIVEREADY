@@ -9,9 +9,10 @@ venv/
 env/
 ENV/
 
-# Environment variables and secrets
+# Environment variables and secrets (keep .env.example template tracked)
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 
@@ -25,6 +26,7 @@ ENV/
 Thumbs.db
 .DS_Store
 
-# Optional generated report outputs
+# Optional generated report outputs (keep folder via .gitkeep)
 *.log
-reports/
+reports/*
+!reports/.gitkeep

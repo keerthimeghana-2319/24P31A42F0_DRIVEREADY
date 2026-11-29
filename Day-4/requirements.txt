@@ -1,0 +1,5 @@
+# AI Security Log Analyzer Agent - Day 4 Requirements
+#
+# Day 4 uses Python 3 standard library modules only (json, csv, datetime,
+# ipaddress, pathlib, argparse, dataclasses, importlib, unittest) and reuses
+# Day-1/task.py without requiring external packages.
