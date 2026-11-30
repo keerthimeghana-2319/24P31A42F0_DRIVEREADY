@@ -1,32 +1,24 @@
-# Python bytecode and cache
+# Python cache
 __pycache__/
 *.py[cod]
-*$py.class
 
 # Virtual environments
-venv/
 .venv/
+venv/
 env/
-ENV/
 
-# Environment variables and secrets (keep .env.example template tracked)
+# Environment variables and secrets (keep .env.example tracked)
 .env
 .env.*
 !.env.example
-*.key
-*.pem
+*.json
+Day-4/local_incident_log.csv
 
-# IDE and editor files
+# IDE and OS files
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS generated files
 Thumbs.db
 .DS_Store
 
-# Optional generated report outputs (keep folder via .gitkeep)
+# Temporary logs
 *.log
-reports/*
-!reports/.gitkeep

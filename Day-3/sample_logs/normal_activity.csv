@@ -1,0 +1,6 @@
+timestamp,username,ip_address,event_type,status
+2026-01-17 09:00:00,alice.johnson,10.30.1.10,LOGIN,SUCCESS
+2026-01-17 09:15:30,bob.smith,10.30.1.15,LOGIN,FAILED
+2026-01-17 09:16:05,bob.smith,10.30.1.15,LOGIN,SUCCESS
+2026-01-17 10:00:00,charlie.patel,10.30.1.22,SSO_LOGIN,SUCCESS
+2026-01-17 12:30:00,alice.johnson,10.30.1.10,LOGOUT,SUCCESS

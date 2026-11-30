@@ -1,148 +1,117 @@
-# AI Security Log Analyzer Agent – Day 4: Advanced Log Analysis & Event Correlation
+# AI Security Log Analyzer Agent – Day 4: Tool-Calling Agent, Pydantic Output & Google Sheets Logging
 
-**Program:** Aditya University – Drive Ready AI Agents | One Person Company (OPC) Initiative 2026
-
----
-
-## 1. Project Title
-**AI Security Log Analyzer Agent — Day 4: Multi-Log Event Correlation & Configurable Rules**
+**Program:** Aditya University – Drive Ready AI Agents | One Person Company (OPC) Initiative 2026  
+**Framework:** LangChain (`create_agent`) + Groq (`langchain-groq`) + Pydantic + Google Sheets (`gspread`)
 
 ---
 
-## 2. Day's Objective
-Upgrade the Day-1 single-file detection engine into a multi-file **Event Correlation Engine** backed by externalized JSON detection rules (`detection_rules.json`), entity grouping (username and source IP), unified chronological timelines, and cross-rule incident clustering.
+## 1. Day-4 Objectives
+- Define a strict **Pydantic `IncidentRecord`** schema (`models.py`) to validate security incidents before storage.
+- Implement **Google Sheets incident logging** via `gspread` (`sheets_logger.py`) with automatic **local CSV fallback** (`Day-4/local_incident_log.csv`) when credentials are missing or unavailable.
+- Build 4 LangChain `@tool` functions (`tools.py`) connected to real Day-1/Day-2 analysed alerts and incidents.
+- Create a **LangChain Tool-Calling Agent** (`agent.py`) powered by `ChatGroq` (`temperature=0.2`, `max_retries=3`) with full `m.pretty_print()` trace inspection.
+- Provide an interactive terminal CLI (`main.py`) to query alerts, investigate IPs/users, and log validated incidents.
 
 ---
 
-## 3. Problem Statement
-In real environments, suspicious activity rarely lives inside a single isolated log file or triggers just one rule:
-- An attacker may fail logins on a gateway log and succeed or disable MFA on an application portal log.
-- Hardcoding thresholds inside Python scripts makes tuning difficult for SOC teams.
-- Merging multiple CSV files naively causes row-number collisions and obscures which log source recorded each event.
+## 2. Module Explanations
 
----
-
-## 4. Features Implemented
-- **Multi-Log File Ingestion (`MultiLogProcessor`):** Combines one or more CSV log files (or uploaded streams) using Day-1's validation and normalization pipeline while preserving `source_file`, `row_number`, and globally unique `Event ID`s (`EVT-0001`, ...).
-- **Entity Grouping & Timelines:** Builds per-username and per-source-IP event timelines across combined datasets.
-- **Externalized Detection Rules (`detection_rules.json`):** Separates rule thresholds, correlation windows, severity cutoffs, privileged account prefixes, and sensitive event types from Python code.
-- **Cross-Rule Incident Clustering (`EventCorrelator`):** Connects related findings sharing a username or source IP within `correlation_window_minutes` (45 minutes by default) into unified `IncidentCluster` timelines (`INC-001`, ...).
-- **Evidence-Based Risk Classification:** Explains every severity assignment with transparent score breakdowns while avoiding claims that suspicious indicators prove compromise.
-
----
-
-## 5. Technologies Used
-- **Language:** Python 3.11+
-- **Modules:** `json`, `csv`, `datetime`, `ipaddress`, `pathlib`, `argparse`, `dataclasses`, `importlib.util`, `unittest`
-- **Shared Integration:** Reuses `LogParser`, `DetectionEngine`, `AnalyzerConfig`, `RuleBasedExplainer`, and `SEVERITY_ORDER` directly from [`../Day-1/task.py`](../Day-1/task.py).
-
----
-
-## 6. Implementation Methodology
-1. **Load External Rules:** `load_detection_rules()` reads `detection_rules.json` and constructs an `AnalyzerConfig` plus correlation parameters.
-2. **Ingest & Normalize Multiple CSVs:** `MultiLogProcessor` validates each file via Day-1's `LogParser`, handles missing/malformed rows gracefully with warnings, disambiguates duplicate filenames (e.g., `Day-1/sample_logs.csv` vs `Day-4/sample_logs.csv`), and sorts all events chronologically.
-3. **Collision-Safe Detection:** `EventCorrelator` maps each `CorrelatedEvent` to a unique sequential index before invoking Day-1's `DetectionEngine`, ensuring multi-file row numbers never collide.
-4. **Incident Clustering:** Connected findings sharing usernames or source IPs within the correlation window are grouped via BFS into `IncidentCluster` objects with unified timelines.
-
----
-
-## 7. File Descriptions
-
-| File | Description |
+| File | Purpose |
 |---|---|
-| [`task.py`](task.py) | Day-4 CLI supporting `--files`, `--rules`, `--threshold`, `--window`, `--json-out`, and interactive menu |
-| [`event_correlator.py`](event_correlator.py) | `MultiLogProcessor`, `EventCorrelator`, `load_detection_rules`, and Day-1 integration bridge |
-| [`detection_rules.json`](detection_rules.json) | Externalized thresholds, severity cutoffs, sensitive event types, and rule definitions |
-| [`sample_logs.csv`](sample_logs.csv) | Synthetic 26-event dataset (`2026-01-16`) covering VPN, SSO, API auth, spraying, and MFA disablement |
-| [`test_day4.py`](test_day4.py) | Unit tests for JSON rules, malformed/empty files, multi-file reproducibility, and clustering |
-| [`requirements.txt`](requirements.txt) | Dependency notes (Python 3 standard library only) |
-| [`README.md`](README.md) | Day-4 technical documentation |
+| [`models.py`](models.py) | Defines Pydantic `IncidentRecord` (`incident_id`, `category`, `severity`, `username`, `source_ip`, `event_count >= 1`, `summary`, `recommended_action`). |
+| [`sheets_logger.py`](sheets_logger.py) | Connects to Google Sheet `"AI Security Incident Log"` via `GOOGLE_SHEETS_CREDENTIALS_FILE` in `.env`, writes headers if empty, and falls back to `local_incident_log.csv` on missing/unavailable credentials. |
+| [`tools.py`](tools.py) | Reuses Day-1 `parse_logs` + Day-2 detection, classification, and grouping, exposing `@tool` functions: `check_ip_activity`, `check_user_activity`, `get_severity_summary`, and `log_incident`. |
+| [`agent.py`](agent.py) | Builds `create_agent(model=ChatGroq(...), tools=..., system_prompt=...)`, handles 429/auth/network errors politely, and prints traces with `m.pretty_print()`. |
+| [`main.py`](main.py) | Interactive CLI chat loop supporting `--file`, `--query`, `--trace`, and runtime `trace` command. |
+| [`test_day4.py`](test_day4.py) | 10 unit/integration tests covering Pydantic errors, CSV fallback, mocked `gspread`, all 4 tools, 429 handling, and trace output. |
 
 ---
 
-## 8. Installation Instructions
+## 3. Installation Instructions (Windows CMD)
+
+From the project root `AI-Security-Log-Analyzer-Agent`:
 
 ```cmd
-cd 24P31A42F0_DRIVEREADY\Day-4
+.venv\Scripts\activate
 pip install -r requirements.txt
 ```
-*(Uses Python 3 standard library modules only; no external packages are required for Day-4.)*
 
 ---
 
-## 9. Execution Commands
+## 4. Optional Google Sheets Service Account Setup
 
-- **Interactive CLI:**
-  ```cmd
-  python task.py
-  ```
-- **Correlate Day-1 and Day-4 sample datasets together:**
-  ```cmd
-  python task.py --files ..\Day-1\sample_logs.csv sample_logs.csv
-  ```
-- **Export correlation JSON:**
-  ```cmd
-  python task.py --files sample_logs.csv --json-out day4_report.json
-  ```
-- **Run unit tests:**
-  ```cmd
-  python -m unittest test_day4.py -v
-  ```
+Day 4 works immediately **without** Google Sheets credentials by saving validated incidents to `Day-4/local_incident_log.csv`.  
+If you want to log directly to Google Sheets:
+
+1. In Google Cloud Console, create a **Service Account**, enable the **Google Sheets API** and **Google Drive API**, and download the JSON key file locally (store it safely; `*.json` is ignored by `.gitignore`).
+2. Create a Google Sheet named **`AI Security Incident Log`** and share it (**Editor** access) with your service account's `client_email`.
+3. Open `.env` in the project root and set:
+   ```ini
+   GOOGLE_SHEETS_CREDENTIALS_FILE=C:\path\to\your-service-account.json
+   ```
 
 ---
 
-## 10. Sample Input
+## 5. How to Run Day-4 in Windows CMD
 
-Excerpt from [`sample_logs.csv`](sample_logs.csv):
-```csv
-timestamp,username,ip_address,event_type,status
-2026-01-16 08:10:15,neha.verma,10.20.1.14,VPN_LOGIN,SUCCESS
-2026-01-16 10:12:05,admin.ops,203.0.113.210,LOGIN,FAILED
-2026-01-16 10:15:20,admin.ops,198.51.100.77,LOGIN,SUCCESS
-2026-01-16 10:16:05,admin.ops,198.51.100.77,MFA_DISABLED,SUCCESS
+```cmd
+cd "c:\Users\keerthi meghana\Downloads\agentai\AI-Security-Log-Analyzer-Agent"
+.venv\Scripts\activate
+cd Day-4
+python main.py
+```
+
+### Run With Auto-Trace Enabled
+```cmd
+python main.py --trace
+```
+
+### Run a Single Query Non-Interactively With Trace
+```cmd
+python main.py --query "What CRITICAL alerts do we have? Check user admin and log the most severe incident to the sheet." --trace
+```
+
+### Analyse a Different Log File
+```cmd
+python main.py --file ..\Day-2\sample_logs_day2.csv --trace
 ```
 
 ---
 
-## 11. Expected Output
-
-Verified summary when correlating `..\Day-1\sample_logs.csv` and `sample_logs.csv`:
+## 6. Example Verified Trace Output
 
 ```text
-CORRELATION & SUMMARY METRICS
-------------------------------------------------------------------------------
-Total Events Processed  : 54 (rows read: 54, skipped: 0)
-Successful Logins       : 19
-Failed Logins           : 35
-Isolated/Normal Fails   : 4
-Correlated Events       : 36
-Suspicious Findings     : 14
-High/Critical Alerts    : 7
-Incident Clusters       : 8
-Overall Risk Level      : [CRITICAL]
-Event Timestamps Span   : 2026-01-15 08:15:10 to 2026-01-16 13:08:50
+Loaded 'sample_auth_events.csv': 26 events, 12 alerts, 6 correlated incidents.
+
+================================ Human Message =================================
+What CRITICAL alerts do we have? Check user admin and log the most severe incident to the sheet.
+================================== Ai Message ==================================
+Tool Calls:
+  get_severity_summary (...)
+  Args: { severity: CRITICAL }
+================================= Tool Message =================================
+Name: get_severity_summary
+Alert Counts -> CRITICAL: 3, HIGH: 4, MEDIUM: 5, LOW: 0 ...
+================================== Ai Message ==================================
+Tool Calls:
+  check_user_activity (...)
+  Args: { username: admin }
+================================= Tool Message =================================
+Name: check_user_activity
+Matching Incidents (1): INC-001 [CRITICAL, score 99/100] ...
+================================== Ai Message ==================================
+Tool Calls:
+  log_incident (...)
+================================= Tool Message =================================
+Name: log_incident
+Google Sheets credentials not configured in .env; saved incident 'INC-001' to local fallback CSV: local_incident_log.csv.
 ```
 
 ---
 
-## 12. Testing Scenarios
+## 7. Testing Instructions (Windows CMD)
 
-Verified in [`test_day4.py`](test_day4.py) (6/6 passing):
-1. Loading and validating `detection_rules.json`.
-2. Normal successful logins + single isolated typo (0 suspicious findings).
-3. Missing timestamps, invalid IP addresses, and blank rows (handled with warnings, zero crashes).
-4. Empty log file (`LogFileValidationError` raised cleanly).
-5. Multi-file correlation reproducibility across `Day-1/sample_logs.csv` + `Day-4/sample_logs.csv` (54 events).
-6. Cross-file correlation linking `RULE-001`, `RULE-002`, and `RULE-005` into a single `CRITICAL` cluster.
-
----
-
-## 13. Limitations
-- Expects CSV files conforming to the 5 canonical authentication columns (`timestamp`, `username`, `ip_address`, `event_type`, `status`).
-- Correlation currently groups by shared username/IP within a time window; it does not include GeoIP or threat-intelligence feed lookups.
-
----
-
-## 14. Future Improvements
-- Support JSON Lines (`.jsonl`) and syslog ingestion alongside CSV.
-- Add configurable IP allowlists for known internal scanners or health-check hosts.
+```cmd
+cd Day-4
+python -m unittest test_day4.py -v
+```

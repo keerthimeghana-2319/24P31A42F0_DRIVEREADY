@@ -1,111 +1,160 @@
 # AI Security Log Analyzer Agent
 
-**Program:** Aditya University – Drive Ready AI Agents | One Person Company (OPC) Initiative 2026  
-**Domain:** Defensive Cybersecurity, Log Correlation & AI-Assisted SOC Operations  
-**Status:** Day-1, Day-4, Day-5, and Day-6 Completed (Day-2 & Day-3 Preserved as Placeholders)
+**Program:** Aditya University – 3-Day Drive Ready AI Agents | One Person Company (OPC) Initiative 2026  
+**Category:** Artificial Intelligence / Cybersecurity / Security Operations  
+**Programming Language:** Python 3  
+**LLM Provider:** Groq API (`openai/gpt-oss-20b` configurable via `.env`)  
+**Frontend:** Streamlit
 
 ---
 
-## Project Overview
+## 1. Project Description
 
-The **AI Security Log Analyzer Agent** is a modular, educational, defensive cybersecurity platform that ingests authentication and system CSV logs, detects suspicious authentication patterns, correlates related multi-source events into investigation timelines, classifies risks with transparent evidence-based scoring, investigates findings with an opt-in AI agent (with local offline fallback), and presents everything inside an interactive **Streamlit SOC Dashboard** with downloadable Markdown, CSV, and PDF incident reports.
+The **AI Security Log Analyzer Agent** is an educational, defensive cybersecurity platform that ingests system and application logs (`.csv` and `.txt`), extracts structured authentication events, detects suspicious activity across 8 behavioral rules, classifies severity (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), correlates related alerts into incidents, explains findings via the **Groq API** (with automatic rule-based fallback), and presents everything in an interactive **Streamlit SOC Dashboard** with downloadable **PDF**, **JSON**, and **CSV** incident reports.
 
 ---
 
-## End-to-End Architecture
+## 2. Problem Statement
+
+Junior SOC analysts and developers reviewing raw security logs face three practical hurdles:
+1. **Alert Fatigue:** Naive checks treat every single mistyped password as a breach.
+2. **Fragmented Context:** Individual failed logins, post-failure successes, access-denied bursts, and privileged escalations are hard to correlate manually across raw log lines.
+3. **Lack of Safe AI Triage:** Sending raw logs directly to external LLMs risks leaking credentials or hallucinating events without deterministic evidence backing.
+
+---
+
+## 3. Objectives
+
+- Build a clean, modular log ingestion and parsing layer (`Day 1`).
+- Implement an 8-rule deterministic detection engine, evidence-based risk classifier, incident grouper, and safe Groq AI explanation agent (`Day 2`).
+- Integrate all modules into a dark-themed Streamlit SOC dashboard with automated PDF, JSON, and CSV incident report downloads (`Day 3`).
+
+---
+
+## 4. Architecture
 
 ```mermaid
-flowchart LR
-    A["Day-1: LogParser & DetectionEngine\n(CSV Validation, Rules 001-005, Risk Scoring)"] --> B["Day-4: MultiLogProcessor & EventCorrelator\n(Multi-CSV Merge, detection_rules.json, Incident Clusters)"]
-    B --> C["Day-5: AISecurityInvestigationAgent\n(Opt-in LLM + Redaction + Local Rule Fallback + Q&A)"]
-    C --> D["Day-6: Streamlit SOC Dashboard & Reports\n(Charts, Filters, Interactive Q&A, MD/CSV/PDF Export)"]
+flowchart TB
+    A["Day 1: Log Reader & Parser\n(Day-1/log_reader.py, log_parser.py)"] --> B["Day 2: 8-Rule Detection Engine\n(Day-2/detection_engine.py)"]
+    B --> C["Day 2: Evidence-Based Risk Classifier\n(Day-2/risk_classifier.py)"]
+    C --> D["Day 2: Incident Grouper\n(Day-2/incident_grouper.py)"]
+    D --> E["Day 2: Groq AI Agent + Fallback\n(Day-2/ai_analyzer.py)"]
+    E --> F["Day 3: Streamlit SOC Dashboard & Report Exports\n(Day-3/app.py, dashboard.py, report_generator.py)"]
 ```
 
 ---
 
-## Repository Structure
+## 5. Technologies Used
 
-```text
-24P31A42F0_DRIVEREADY/ (AI-Security-Log-Analyzer-Agent)
-├── Day-1/
-│   ├── task.py               # Core CSV LogParser, DetectionEngine, RuleBasedExplainer & CLI
-│   ├── sample_logs.csv       # Synthetic baseline authentication dataset (28 events)
-│   ├── test_task.py          # 14 unit tests
-│   ├── requirements.txt
-│   └── README.md
-├── Day-2/
-│   ├── task.py               # Future task placeholder
-│   └── README.md
-├── Day-3/
-│   ├── task.py               # Future task placeholder
-│   └── README.md
-├── Day-4/
-│   ├── task.py               # Day-4 Multi-Log Correlation CLI
-│   ├── event_correlator.py   # MultiLogProcessor, EventCorrelator, IncidentCluster builder
-│   ├── detection_rules.json  # Externalized thresholds, windows & rule metadata
-│   ├── sample_logs.csv       # Synthetic VPN/Portal/API dataset (26 events)
-│   ├── test_day4.py          # 6 unit tests
-│   ├── requirements.txt
-│   └── README.md
-├── Day-5/
-│   ├── task.py               # Day-5 Investigation & Q&A CLI
-│   ├── ai_analyzer.py        # Consent-gated LLM agent + transparent local fallback
-│   ├── prompts.py            # Evidence-grounded prompts & IP/username redaction
-│   ├── .env.example          # Environment variable template (no hardcoded secrets)
-│   ├── test_day5_day6.py     # 6 integration & report export tests
-│   ├── requirements.txt
-│   └── README.md
-├── Day-6/
-│   ├── app.py                # Interactive Streamlit SOC Dashboard
-│   ├── report_generator.py   # Markdown, CSV, and PDF report generator
-│   ├── requirements.txt
-│   └── README.md
-├── reports/                  # Output folder for saved incident reports
-├── screenshots/              # Folder for dashboard captures
-├── .gitignore
-└── README.md
-```
+- **Language:** Python 3.11+
+- **AI / LLM:** Groq Python SDK (`groq`), `python-dotenv`
+- **Dashboard & Charts:** Streamlit, native Vega-Lite (`st.vega_lite_chart`)
+- **Reporting:** `fpdf2` (PDF), `json`, `csv`
+- **Testing:** Python `unittest`, `unittest.mock`, `streamlit.testing.v1.AppTest`
 
 ---
 
-## Quick Execution Guide (Windows CMD / VS Code)
+## 6. Core Features
 
-### Day 1 – Core Log Analyzer CLI
-```cmd
-cd Day-1
-python task.py --file sample_logs.csv
-```
+1. CSV & TXT log upload, validation, and sanitization
+2. Structured field extraction (`timestamp`, `username`, `ip_address`, `event_type`, `status`, optional `account_status`)
+3. Repeated failed login detection (ignoring single isolated typos)
+4. Successful login following repeated failed attempts
+5. Suspicious source IP activity (password spraying & high failure volume)
+6. Unusual login activity (multi-IP switches & off-hours logins)
+7. Inactive account activity detection (when `account_status` metadata exists)
+8. Privileged account & sensitive action detection
+9. Repeated `ACCESS_DENIED` event detection
+10. Abnormal event frequency burst detection
+11. Evidence-based risk classification (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`)
+12. Correlated incident grouping (`INC-001`, ...)
+13. Groq AI incident explanations & defensive recommendations (with offline fallback)
+14. Dark-navy Streamlit SOC dashboard with interactive filters & charts
+15. Automated downloadable PDF, JSON, and CSV incident reports
 
-### Day 4 – Multi-Log Event Correlation
-```cmd
-cd Day-4
-python task.py --files ..\Day-1\sample_logs.csv sample_logs.csv
-```
+---
 
-### Day 5 – AI Investigation & Security Q&A Agent
-```cmd
-cd Day-5
-python task.py --files ..\Day-1\sample_logs.csv ..\Day-4\sample_logs.csv -q "What are the most suspicious findings?"
-```
+## 7. Three-Day Implementation Summary
 
-### Day 6 – Interactive Streamlit SOC Dashboard
+| Day | Folder | Key Deliverables | Status |
+|---|---|---|---|
+| **Day 1** | [`Day-1/`](Day-1/README.md) | `log_reader.py`, `log_parser.py`, `detector.py`, `main.py`, `sample_logs.csv`, `test_day1.py` | **Completed** |
+| **Day 2** | [`Day-2/`](Day-2/README.md) | `utils.py`, `detection_engine.py`, `risk_classifier.py`, `incident_grouper.py`, `ai_analyzer.py`, `main.py`, `sample_logs_day2.csv`, `test_day2.py` | **Completed** |
+| **Day 3** | [`Day-3/`](Day-3/README.md) | `app.py`, `dashboard.py`, `file_handler.py`, `report_generator.py`, `styles.py`, `sample_logs/`, `test_day3.py` | **Completed** |
+| **Day 4** | [`Day-4/`](Day-4/README.md) | `models.py`, `sheets_logger.py`, `tools.py`, `agent.py`, `main.py`, `test_day4.py` | **Completed** |
+| **Day 5** | [`Day-5/`](Day-5/README.md) | `knowledge_base.py`, `rag_tool.py`, `agent.py`, `main.py`, `tests.csv`, `evaluate.py` | **Completed** |
+| **Day 6** | [`Day-6/`](Day-6/README.md) | `state.py`, `specialists.py`, `workflow.py`, `main.py`, `test_day6.py`, `workflow_graph.png` | **Completed** |
+
+---
+
+## 8. Installation & Usage Instructions (Windows CMD)
+
+### Install Dependencies
 ```cmd
-cd Day-6
+cd "c:\Users\keerthi meghana\Downloads\agentai\AI-Security-Log-Analyzer-Agent"
+.venv\Scripts\activate
 pip install -r requirements.txt
-streamlit run app.py
 ```
 
-### Run All Unit Tests
+### Configure Optional Groq API Key
+Open `.env` locally (never commit `.env` to GitHub) and set:
+```ini
+GROQ_API_KEY=your_actual_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
+```
+*(Without a real key, the application still runs cleanly using its deterministic rule-based fallback.)*
+
+### Run Day-1 CLI, Day-2 CLI, or Day-3 Dashboard
+```cmd
+:: Day 1 CLI
+python Day-1\main.py --file Day-1\sample_logs.csv
+
+:: Day 2 CLI
+python Day-2\main.py --file Day-2\sample_logs_day2.csv
+
+:: Day 3 Streamlit SOC Dashboard (Recommended Full Integration)
+streamlit run Day-3/app.py
+
+:: Day 4 LangChain Tool-Calling Agent & Google Sheets / CSV Logger
+python Day-4\main.py --trace
+
+:: Day 5 LangGraph Thread Memory + ChromaDB Playbook RAG
+python Day-5\main.py --demo
+python Day-5\evaluate.py
+
+:: Day 6 LangGraph StateGraph Router + Specialist Agents
+python Day-6\main.py --tests-only
+```
+
+### Run All Tests
 ```cmd
 python -m unittest discover -s Day-1 -p "test_*.py" -v
+python -m unittest discover -s Day-2 -p "test_*.py" -v
+python -m unittest discover -s Day-3 -p "test_*.py" -v
 python -m unittest discover -s Day-4 -p "test_*.py" -v
-python -m unittest discover -s Day-5 -p "test_*.py" -v
 ```
 
 ---
 
-## Security & Ethical Safeguards
-- **Synthetic/Authorized Data Only:** Sample datasets use RFC 5737 documentation IPs and fictional usernames.
-- **Strictly Defensive:** Never executes attacks, never automatically blocks IPs, and never disables accounts.
-- **Privacy & Consent:** External LLM calls are disabled by default and require explicit user consent plus optional IP/username redaction.
-- **Fact vs. Interpretation:** Clearly separates observed log evidence from analytical explanations and never claims suspicious indicators alone prove a confirmed compromise.
+## 9. Screenshots Section
+
+Launch `streamlit run Day-3/app.py` to view the dark-navy SOC dashboard featuring:
+- **Overview Metrics & Telemetry Charts** (Severity Bar Chart, Category Breakdown, Login Success vs. Failure, Suspicious Activity Timeline)
+- **Filterable Security Alerts & Incident Analysis Timelines**
+- **AI Security Insights & PDF/JSON/CSV Report Downloads**
+
+*(You can add captured PNG screenshots of your live dashboard run under a `screenshots/` folder and embed them here for final evaluation.)*
+
+---
+
+## 10. Limitations & Future Enhancements
+
+### Current Limitations
+- Supports structured `.csv` and key-value/comma-separated `.txt` logs rather than binary Windows `.evtx` files.
+- Session state resets on browser refresh (no persistent database storage).
+- Strictly defensive and read-only: alerts represent risk indicators requiring human review, not confirmed compromises.
+
+### Future Enhancements
+- Add GeoIP enrichment and threat-intelligence lookup feeds.
+- Persist historical incident trends in SQLite for multi-day SOC tracking.
+- Add role-based analyst sign-off notes directly into exported PDF reports.

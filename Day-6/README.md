@@ -1,120 +1,69 @@
-# AI Security Log Analyzer Agent – Day 6: Interactive SOC Dashboard & Report Generation
+# AI Security Log Analyzer Agent – Day 6: LangGraph Workflow, Intent Routing & Specialist Agents
 
-**Program:** Aditya University – Drive Ready AI Agents | One Person Company (OPC) Initiative 2026
-
----
-
-## 1. Project Title
-**AI Security Log Analyzer Agent — Day 6: Interactive Streamlit SOC Dashboard**
+**Program:** Aditya University – Drive Ready AI Agents | One Person Company (OPC) Initiative 2026  
+**Framework:** LangGraph (`StateGraph`, `START`, `END`, `add_conditional_edges`) + LangChain + Groq API
 
 ---
 
-## 2. Day's Objective
-Unify Day-1 detection, Day-4 multi-log event correlation, and Day-5 AI-assisted investigation into an interactive **Security Operations Center (SOC) Dashboard** built with Streamlit, complete with charts, filterable findings tables, interactive Q&A, and downloadable Markdown, CSV, and PDF incident reports.
+## 1. Day-6 Objectives
+- Separate **fixed orchestration** (LangGraph `StateGraph` router) from **focused specialist reasoning** (`create_agent`).
+- Define shared state (`SOCState`) and structured intent classification (`Intent`) in `state.py`.
+- Build three single-purpose specialist agents (`log_agent`, `policy_agent`, `incident_agent`) in `specialists.py`.
+- Stream node-by-node updates (`stream_mode="updates"`) and generate a visual workflow diagram (`workflow_graph.png`) in `main.py`.
 
 ---
 
-## 3. Problem Statement
-Command-line outputs are great for automation, but SOC analysts need visual telemetry to quickly spot login spikes, compare event distributions, filter by affected users or severity, ask follow-up investigation questions, and export stakeholder-ready incident reports.
+## 2. Workflows vs. Agents (Why Both?)
+- **Why use a fixed Workflow (`StateGraph`) on the outside?**
+  Routing a user's message into `log_query`, `policy_faq`, `incident_log`, or `other` is predictable and auditable. Using a fixed `StateGraph` with `add_conditional_edges` guarantees that greetings (`"Good morning!"`) never waste an LLM tool-calling loop, and log questions never accidentally call `log_incident`.
+- **Why use focused Agents inside each branch?**
+  Inside each branch (`log_query`, `policy_faq`, `incident_log`), the specialist agent still needs reasoning to pick the right parameters, call multiple tools if needed, or validate Pydantic inputs—with a much smaller tool list and sharper system prompt than a single monolithic agent.
 
 ---
 
-## 4. Features Implemented
-- **Dashboard Interface (`app.py`):**
-  - Upload one or more `.csv` log files or choose built-in synthetic datasets (`Day-1`, `Day-4`, or `Combined Day-1 + Day-4`).
-  - Adjustable detection threshold and correlation time-window sliders plus **Analyze Logs** trigger.
-  - Five KPI cards: **Total Events**, **Successful Logins**, **Failed Logins**, **Suspicious Findings**, and **High-Risk Alerts**.
-- **Security Visualizations (Vega-Lite):**
-  - Successful vs. Failed Logins chart
-  - Security Event Distribution (`event_type`)
-  - Risk Severity Distribution (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`)
-  - Authentication Event Timeline (5-minute buckets)
-  - Suspicious Usernames and Source IP summary tables
-- **Interactive Findings Table & Filters:** Filter by severity and username; inspect `Event ID`, `Finding ID`, `Timestamp`, `Username`, `Source IP`, `Event Description`, `Severity`, `Risk Score`, `Detection Explanation`, and correlated incident clusters.
-- **AI Investigation & Q&A Panel:** Displays Observed Facts vs. Possible Explanations, consent/mode status, quick-prompt Q&A buttons, and custom question input.
-- **Report Generator (`report_generator.py`):** Exports downloadable **Markdown (`.md`)**, **CSV Findings (`.csv`)**, and **PDF (`.pdf`)** reports (via `fpdf2`), plus one-click saving to `../reports/`.
+## 3. State, Nodes, and Conditional Edges
+
+- **State (`SOCState`):** `{"message": str, "intent": str, "reply": str}`
+- **Nodes:**
+  - `classify`: Uses `llm.with_structured_output(Intent)` to return `{"intent": ...}`.
+  - `log_query`: Runs `log_agent` (`[check_ip_activity, check_user_activity, get_severity_summary]`).
+  - `policy_faq`: Runs `policy_agent` (`[search_security_playbook]`).
+  - `incident_log`: Runs `incident_agent` (`[get_severity_summary, log_incident]`).
+  - `other`: Fixed polite response without invoking an LLM agent.
+- **Conditional Edges:**
+  `START` -> `classify` -> `route(state)` -> (`log_query` | `policy_faq` | `incident_log` | `other`) -> `END`.
 
 ---
 
-## 5. Technologies Used
-- **UI Framework:** Streamlit
-- **Data & Visualization:** Built-in Vega-Lite charts (`st.vega_lite_chart`) & Python standard aggregations
-- **PDF Generation:** `fpdf2`
-- **Integrated Modules:** [`../Day-1/task.py`](../Day-1/task.py), [`../Day-4/event_correlator.py`](../Day-4/event_correlator.py), [`../Day-5/ai_analyzer.py`](../Day-5/ai_analyzer.py)
+## 4. Module Descriptions
 
----
-
-## 6. Implementation Methodology
-1. Sidebar controls capture dataset selection, rule overrides, and explicit AI privacy consent.
-2. Clicking **Analyze Logs** invokes Day-4's `analyze_log_files` or `analyze_uploaded_streams`, then passes `Day4AnalysisResult` to Day-5's `AISecurityInvestigationAgent`.
-3. Results are stored in `st.session_state` so severity/username filters, interactive Q&A, and report downloads work smoothly without losing analysis state.
-4. `report_generator.py` renders Markdown, CSV, and PDF artifacts from the unified result objects.
-
----
-
-## 7. File Descriptions
-
-| File | Description |
+| File | Purpose |
 |---|---|
-| [`app.py`](app.py) | Streamlit SOC dashboard integrating Day-1, Day-4, Day-5, and Day-6 |
-| [`report_generator.py`](report_generator.py) | Markdown, CSV, and PDF incident report generator + `reports/` saver |
-| [`requirements.txt`](requirements.txt) | `streamlit`, `pandas`, `altair`, `fpdf2`, `python-dotenv`, `openai` |
-| [`README.md`](README.md) | Day-6 technical documentation |
+| [`state.py`](state.py) | `SOCState` TypedDict and Pydantic `Intent` structured classifier schema. |
+| [`specialists.py`](specialists.py) | Focused `log_agent`, `policy_agent`, and `incident_agent` reusing Day-4 & Day-5 tools. |
+| [`workflow.py`](workflow.py) | Builds and compiles `StateGraph(SOCState)` exported as `graph`. |
+| [`main.py`](main.py) | Loads Day-3 sample logs, saves `workflow_graph.png`, runs the 4-branch streaming suite, and opens interactive CLI. |
+| [`test_day6.py`](test_day6.py) | Unit tests for `Intent`, `route()`, `other_node`, mocked 4-branch streaming, and Mermaid export. |
 
 ---
 
-## 8. Installation Instructions
+## 5. How to Run in Windows CMD
 
 ```cmd
-cd 24P31A42F0_DRIVEREADY\Day-6
-pip install -r requirements.txt
+cd "c:\Users\keerthi meghana\Downloads\agentai\AI-Security-Log-Analyzer-Agent"
+.venv\Scripts\activate
+cd Day-6
+python main.py
 ```
 
----
-
-## 9. Execution Commands
-
-Launch the interactive SOC dashboard from Windows CMD or VS Code terminal:
-
+Run only the 4-branch streaming test suite and diagram export:
 ```cmd
-cd 24P31A42F0_DRIVEREADY\Day-6
-streamlit run app.py
+python main.py --tests-only
 ```
 
-Then open the local URL printed by Streamlit (typically `http://localhost:8501`).
+Run unit tests:
+```cmd
+python -m unittest test_day6.py -v
+```
 
----
-
-## 10. Sample Input
-
-- Built-in options: `Combined Day-1 + Day-4 Synthetic Logs`, `Day-4 Synthetic Logs`, or `Day-1 Synthetic Logs`.
-- Custom uploads: Any `.csv` file with columns `timestamp,username,ip_address,event_type,status`.
-
----
-
-## 11. Expected Output
-
-Verified via `streamlit.testing.v1.AppTest` clicking **Analyze Logs** on the combined dataset:
-- **KPI Metrics:** `Total Events: 54`, `Successful Logins: 19`, `Failed Logins: 35`, `Suspicious Findings: 14`, `High-Risk Alerts: 7`.
-- **Charts & Tables:** All telemetry charts, suspicious user/IP tables, and filterable findings table render without exceptions.
-- **Downloads:** Generates valid `.md`, `.csv`, and `%PDF` binary reports.
-
----
-
-## 12. Testing Scenarios
-
-- End-to-end Streamlit UI execution via `AppTest` (default combined dataset, button click, KPI cards, dataframes, and 3 download buttons verified).
-- Empty upload / malformed CSV validation (displays clear error banner without crashing).
-- Report generation unit tests in [`../Day-5/test_day5_day6.py`](../Day-5/test_day5_day6.py).
-
----
-
-## 13. Limitations
-- Dashboard state lives in browser session memory (`st.session_state`) and is not backed by a persistent database.
-- Designed for educational SOC analysis on synthetic or authorized CSV logs rather than high-throughput streaming SIEM ingestion.
-
----
-
-## 14. Future Improvements
-- Persist historical investigations in SQLite for trend comparison across days.
-- Add role-based analyst sign-off notes directly into exported PDF/Markdown reports.
+*(Note: Running `main.py` also generates `Day-6/workflow_graph.png` when Mermaid rendering is reachable, or prints the Mermaid graph text offline.)*
